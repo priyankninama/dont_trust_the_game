@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Don't Trust the Game!</title>
+<style>
+*{box-sizing:border-box}body{--ink:#20192e;--purple:#b798ff;--red:#ff4a52;--yellow:#ffdb59;margin:0;color:var(--ink);font: bold 17px Arial,sans-serif;background:radial-gradient(#dad3c9 1px,transparent 1.4px) center/19px 19px,#faf5e9;min-height:100svh;display:grid;place-items:center;padding:26px 0}
+main{width:min(92vw,860px)}button,input{font:inherit;color:inherit}button{border:3px solid var(--ink);background:#fffef8;box-shadow:0 4px var(--ink);border-radius:12px;padding:13px 22px;cursor:pointer;touch-action:manipulation;transition:transform .1s;user-select:none}
+button:hover{transform:translateY(-2px)}button:active{transform:translateY(3px);box-shadow:0 1px var(--ink)}
+button:focus-visible,input:focus-visible{outline:4px dashed #6b35eb;outline-offset:5px}
+header,footer,.row,.strip,.tools,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:28px}.brand{font:1000 clamp(18px,3.5vw,32px)/.96 Arial,sans-serif;letter-spacing:-1.6px;transform:rotate(-2deg);text-transform:uppercase;-webkit-text-stroke:.7px}
+.brand span{background:var(--yellow);padding:0 5px;display:inline-block;transform:rotate(2deg);border:2px solid;border-radius:4px}
+.icon{display:grid;place-items:center;width:46px;height:44px;padding:0}.icon svg,footer svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+#board{background:#fffefa;border:4px solid;border-radius:23px;box-shadow:7px 8px var(--ink);position:relative}
+.strip{background:var(--purple);border-radius:18px 18px 0 0;border-bottom:3px solid;padding:18px 25px;font:900 16px monospace;letter-spacing:1px}
+#meter{display:flex;gap:3px;flex:1;margin:0 12px}#meter b{height:16px;background:#ffffff65;flex:1;border-radius:2px}#meter .passed{background:var(--ink)}#meter .current{background:var(--yellow);outline:2px solid}
+#stage{text-align:center;min-height:clamp(320px,45vh,460px);display:flex;flex-direction:column;padding:40px 22px 25px;align-items:center}
+h1{margin:0 auto;letter-spacing:-1.7px;line-height:1.12;font-size:clamp(29px,4.3vw,47px);font-weight:1000;max-width:760px;text-wrap:balance}
+#play{flex:1;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;align-content:center;gap:18px;width:100%;min-height:210px;padding:20px 0}
+#play button{font-weight:900}#play .big{border:4px solid var(--ink);border-radius:50%;width:158px;height:142px;background:var(--red);box-shadow:inset 0 6px #ffffff59,0 12px #bd243c,0 16px var(--ink),0 21px 0 9px #c7c0d6,0 22px 0 13px var(--ink);color:white;text-shadow:0 3px #a51a31;font:1000 25px Arial;letter-spacing:1px;position:relative;margin-bottom:22px}
+.big:before,.big:after{content:"";position:absolute;top:42%;width:30px;height:5px;background:var(--ink);border-radius:4px;box-shadow:6px -19px var(--ink),6px 19px var(--ink);left:-65px;transform:rotate(9deg)}.big:after{left:auto;right:-65px;transform:scaleX(-1) rotate(9deg)}
+#play .big:active{transform:translateY(8px)}
+.red{background:var(--red)}.gold{background:var(--yellow)}.purple{background:var(--purple)}.green{background:#73eac0}.blue{background:#88cbff}
+footer{border-top:3px solid;padding:16px 24px;background:#f5f0ff;border-radius:0 0 18px 18px}
+footer button{display:flex;gap:7px;align-items:center;padding:9px 15px;white-space:nowrap}
+#quip{display:flex;align-items:center;gap:15px;font-size:17px}#devil{width:88px;flex:none;overflow:visible;animation:bob 2.7s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(4deg)}}@keyframes shake{25%,75%{transform:translateX(6px)}50%{transform:translateX(-6px)}}
+.shake{animation:shake .22s}#note{text-align:center;font: bold 13px monospace;letter-spacing:1.4px;margin-top:28px;color:#645a73}
+.word{border:0;background:none;padding:0;box-shadow:none;border-radius:0;letter-spacing:inherit;font:inherit;text-decoration:underline;text-decoration-style:wavy;text-decoration-thickness:3px;text-decoration-color:var(--red)}
+#play .tile{width:65px;height:62px;font-size:26px;padding:4px}.row{justify-content:center;flex-wrap:wrap;width:100%}
+input{border:3px solid;padding:12px;border-radius:10px;width:150px;text-align:center;background:white}input[type=range]{width:min(275px,80%);accent-color:#713ae1;padding:0}
+#play .faint{opacity:.21}#play .selected{background:#74efba;transform:translateY(3px);box-shadow:none}
+dialog{max-width:min(90vw,420px);border:4px solid;border-radius:20px;box-shadow:6px 6px;color:inherit;padding:26px;background:#fffdf6}dialog::backdrop{background:#20192e99}dialog p{line-height:1.5;margin:0 0 24px}
+@media(max-width:600px){body{padding:18px 0}main{width:91vw}header{margin-bottom:20px}.brand{letter-spacing:-.8px;max-width:170px;display:block;font-size:22px;line-height:1.03}.tools{gap:8px}.icon{width:39px;height:39px}.strip{padding:13px;font-size:12px;letter-spacing:0;flex-wrap:wrap;gap:10px}#meter{order:3;flex-basis:100%;margin:0}#meter b{height:10px}#stage{padding:28px 12px 16px;min-height:360px}#play{gap:12px}footer{padding:13px 10px;gap:7px}#quip{font-size:14px;gap:6px}#devil{width:58px}footer button{font-size:14px;padding:9px}#note{font-size:11px}#play .tile{width:51px;height:52px}button{padding:12px}#board{box-shadow:4px 6px}h1{letter-spacing:-1px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}</style>
+<main>
+<header><div class="brand"><div>Don’t trust <span>the game!</span></div></div>
+<div class="tools"><button class="icon" id="sound" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves"/></svg></button>
+<button class="icon" id="restart" title="Restart game" aria-label="Restart game"><svg viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6"/></svg></button></div></header>
+<div id="board">
+<div class="strip"><span id="level"></span><div id="meter"></div><span id="miss"></span></div>
+<div id="stage"><h1></h1><div id="play"></div></div>
+<footer><div id="quip"><svg id="devil" viewBox="0 0 90 73" aria-hidden="true">
+<g stroke="#20192e" stroke-width="4" stroke-linejoin="round"><path fill="#9861f5" d="M16 34Q3 25 6 4Q14 16 30 15M74 34Q87 25 84 4Q76 16 60 15"/><path fill="#b491ff" d="M8 42Q8 12 45 12T82 42Q82 69 45 69T8 42Z"/>
+<path fill="white" d="M19 29L37 36Q35 47 25 43Q19 40 19 29M71 29L53 36Q55 47 65 43Q71 40 71 29"/>
+<path fill="white" d="M28 49Q45 56 62 47Q46 73 28 49Z"/></g><path stroke="#ff6a9a" stroke-width="4" stroke-linecap="round" d="M17 47h5m46 0h5"/></svg><span id="msg" aria-live="polite"></span></div>
+<button class="gold" id="hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button></footer>
+</div><div id="note"></div>
+</main>
+<dialog><p>Restart from level 1? This clears your current progress and mistake count.</p><div class="row"><button id="cancel">Cancel</button><button id="yes" class="red">Restart</button></div></dialog>
+<script>
+const $=s=>document.querySelector(s),play=$('#play'),title=$('h1'),msg=$('#msg'),dialog=$('dialog')
+let n=0,fails=0,hints=[],mute=false,ctx,timer,locked=false,token=0
+try{[n,fails,hints,mute]=JSON.parse(localStorage.trick30)}catch{}
+function save(){try{localStorage.trick30=JSON.stringify([n,fails,hints,mute])}catch{}}
+function fx(type){
+ if(mute)return
+ try{
+ ctx??=new AudioContext();ctx.resume()
+ const o=ctx.createOscillator(),a=ctx.createGain(),t=ctx.currentTime
+ o.type=type<0?'sawtooth':'sine';o.frequency.value=type<0?145:type?430:690
+ o.frequency.exponentialRampToValueAtTime(type<0?47:type?1150:240,t+.14)
+ a.gain.setValueAtTime(.08,t);a.gain.exponentialRampToValueAtTime(.0001,t+.19)
+ o.connect(a);a.connect(ctx.destination);o.start();o.stop(t+.2)
+ }catch{}
+}
+function audioIcon(){
+ $('#waves').setAttribute('d',mute?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8M19 5q7 7 0 14')
+ $('#sound').ariaLabel=mute?'Enable sound':'Mute sound'
+}
+$('#sound').onclick=()=>{mute=!mute;audioIcon();save();fx(0)}
+$('#restart').onclick=()=>dialog.showModal()
+$('#cancel').onclick=()=>dialog.close()
+$('#yes').onclick=()=>{dialog.close();n=fails=0;hints=[];render()}
+function btn(txt,fn=win,cls='',parent=play){
+ let b=document.createElement('button');b.textContent=txt;b.className=cls;parent.append(b)
+ b.onclick=()=>{if(!locked)fn(b)};return b
+}
+function row(txt=''){let r=document.createElement('div');r.className='row';r.textContent=txt;play.append(r);return r}
+function word(txt,fn=win){return btn(txt,fn,'word',title)}
+function choices(list,i){list.forEach((s,j)=>btn(s,i===j?win:()=>bad(),['red','blue','gold','green'][j%4]))}
+function bad(s){
+ if(locked)return
+ fails++;save();stats();fx(-1);msg.textContent=typeof s==='string'?s:['That was almost convincing.','I can’t believe that worked.','Another one for me!','Try a different idea.'][fails%4]
+ let el=$('#stage');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')
+}
+function win(){
+ if(locked)return
+ locked=true;clearInterval(timer);fx(1);msg.textContent=['Fine. You got me.','Pure luck. Obviously.','Who gave you the answer?','I meant to let you win.'][n%4]
+ play.style.opacity='.45';$('#hint').disabled=true
+ const id=token;setTimeout(()=>{if(id===token){n++;render()}},550)
+}
+function sequence(items,order){
+ let i=0,progress=row('0 / '+order.length)
+ items.forEach((s,j)=>btn(s,b=>{
+ if(j!==order[i]){i=0;bad('Back to the beginning.');play.querySelectorAll('button').forEach(e=>e.classList.remove('selected'))}
+ else{b.classList.add('selected');fx(0);if(++i===order.length)win()}
+ progress.textContent=i+' / '+order.length
+ },s.length>1?"":"tile"))
+}
+function input(answer,placeholder){
+ let a=document.createElement('input');a.placeholder=placeholder;a.ariaLabel=placeholder;a.maxLength=18;play.append(a)
+ let check=()=>a.value.trim().toLowerCase()===answer?win():bad()
+ a.onkeydown=e=>{if(e.key==='Enter')check()};btn('Submit',check,'gold')
+}
+function hold(txt,ms){
+ let b=btn(txt,()=>{},'purple'),start=0
+ function down(){if(start||locked)return;start=Date.now();timer=setInterval(()=>{let v=Date.now()-start;b.textContent=Math.min(100,Math.floor(100*v/ms))+'%';if(v>=ms){start=0;win()}},35)}
+ function up(){if(!start||locked||!b.isConnected)return;clearInterval(timer);start=0;b.textContent=txt;bad('You let go too soon.')}
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);down()};b.onlostpointercapture=up;b.oncontextmenu=e=>e.preventDefault()
+ b.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();down()}};b.onkeyup=up;b.onblur=up
+}
+const levels=[
+['Press the red button.','Go on. You can trust me.','Just press it. I’m behaving for now.',()=>btn('PRESS',win,'big')],
+['Press the red button. Again.','It’s a little shy.','Keep chasing it. It gets tired after three escapes.',()=>{
+ let k=0,b=btn('Catch me',()=>{if(k===3)return win();b.style.translate=[-1,1,0][k]*Math.min(85,play.clientWidth/4)+'px '+[45,-45,0][k++]+'px';fx(0)},'red')
+}],
+['Do nothing for 5 seconds.','That button skips the wait. Probably.','Ignore the bait and wait for zero.',()=>{
+ let t=5,r=row('5');btn('Skip wait',()=>{t=5;r.textContent=t;bad('That was definitely something.')},'gold')
+ timer=setInterval(()=>{if(!dialog.open){r.textContent=--t;if(!t)win()}},1000)
+}],
+['Tap the word ','It’s definitely one of the buttons.','Look inside the question.',()=>{word('blue');title.append('.');choices(['RED','GREEN','YELLOW'],-1)}],
+['GAME OVER','Well, that was short.','The word OVER can end this fake screen.',()=>{title.textContent='GAME ';word('OVER');btn('Try again',()=>bad('Still here?'),'red')}],
+['Move the dot to the star.','Standard controls. Promise.','The arrows move the dot in reverse.',()=>{
+ let p=1,r=row();r.style.fontSize='30px';function draw(){r.textContent=[0,1,2,3,4].map(i=>i===p?'●':i===4?'★':'·').join('　')}draw()
+ btn('←',()=>{p++;draw();if(p===4)win()},'tile purple');btn('→',()=>{p=Math.max(0,p-1);draw();bad('Wrong direction.')},'tile purple')
+}],
+['Pick the smallest number.','Size matters.','Compare the printed sizes, not the values.',()=>[1,9,3].forEach((x,i)=>btn(x,i===1?win:bad).style.fontSize=[44,13,28][i]+'px')],
+['Keep your finger on the pulse.','Quick taps should do it.','Hold the button for two seconds.',()=>hold('Pulse',2000)],
+['Pick the color of the ink.','Reading is fundamental.','What color are the letters?',()=>{let r=row('GREEN');r.style.cssText='font-size:44px;color:#2264db;font-weight:1000';choices(['Red','Blue','Green'],1)}],
+['How many dots are here?','Look closely.','Count the dot under the question mark as well.',()=>{row('●　●　●　●');choices(['3','4','5','6'],2)}],
+['Turn every light off.','Each switch flips its neighbors too.','From the start, press the left and right lights once each.',()=>{
+ let on=[1,0,1],lights=on.map((v,i)=>btn('',()=>{on=on.map((x,j)=>Math.abs(i-j)<=1?1-x:x);draw();if(!on.some(Boolean))win()},"tile"))
+ function draw(){lights.forEach((b,i)=>{b.textContent=on[i]?'☀':'○';b.style.background=on[i]?'#ffdb59':'#cec8dc'})}draw()
+}],
+['Find the odd one out.','They’re all zeroes.','One of these is a letter.',()=>{let r=row();r.style.maxWidth="222px";'00000O000'.split('').forEach((s,i)=>btn(s,i===5?win:bad,'tile',r).style.fontFamily='Arial')}],
+['Enter nothing.','An empty box is so boring.','Erase the text and submit a blank field.',()=>{input('','Answer');$('input').value='nothing'}],
+['Go from cold to hot.','Don’t get burned.','Ice, water, steam.',()=>sequence(['Steam','Ice','Water'],[1,2,0])],
+['Stop at 7.','Blink and you’ll miss it.','Wait for 7, then press Stop. It loops.',()=>{
+ let i=0,r=row('0');r.style.fontSize='42px';timer=setInterval(()=>{if(!dialog.open)r.textContent=i=(i+1)%10},700);btn('Stop',()=>i===7?win():bad('Keep watching.'),'red')
+}],
+['Make 6 become 9.','You’ll need a calculator.','Rotate the digit twice.',()=>{
+ let deg=0,r=row('6');r.style.fontSize='54px';btn('Rotate ↻',()=>{deg+=90;r.style.transform='rotate('+deg+'deg)';if(deg===180)win()},'purple')
+}],
+['Which button is furthest left?','Don’t overthink it.','Pick the first button, whatever it says.',()=>choices(['Right','Middle','Left'],0)],
+['Crack the mirror code.','The answer is 3142.','Read the four digits backwards.',()=>{let r=row('3142');r.style.cssText='font:900 36px monospace;letter-spacing:8px;transform:scaleX(-1)';input('2413','Code')}],
+['Find the missing key.','I hid it in plain sight.','A faint key is hiding between the locks.',()=>{btn('Lock',bad);btn('Key',win,'faint');btn('Lock',bad)}],
+['Set the volume to zero.','Louder is better.','The slider runs backwards. Move it all the way right.',()=>{
+ let r=row('50%'),a=document.createElement('input');a.type='range';a.ariaLabel='Volume puzzle';a.oninput=()=>{r.textContent=100-a.value+'%';if(+a.value===100)win()};play.append(a)
+}],
+['Tap twice.','Double or nothing.','Tap the word “twice” in the title once.',()=>{title.textContent='Tap ';word('twice');title.append('.');btn('Tap',bad,'gold')}],
+['Choose the only true statement.','I’m excellent at math.','Check the arithmetic on each button.',()=>choices(['2 + 2 = 5','3 × 3 = 6','8 ÷ 2 = 4'],2)],
+['Copy me in reverse.','My memory is flawless.','Start with the last symbol in the pattern.',()=>{row('●　▲　■　●');sequence(['▲','■','●'],[2,1,0,2])}],
+['Which box has the prize?','Only one label is true.','If box A wins, only the last label is true.',()=>{row('A says “B wins.”');row('B says “A loses.”');row('C says “C loses.”');choices(['A','B','C'],0)}],
+['Make the two numbers equal.','One side moves twice as fast.','Add 2 twice on the left and 1 once on the right.',()=>{
+ let a=1,b=4,r=row('1　≠　4');function draw(){r.textContent=a+(a===b?'　=　':'　≠　')+b;if(a===b)win()}
+ btn('Left +2',()=>{a+=2;draw()},'purple');btn('Right +1',()=>{b++;draw()},'gold');btn('Reset',()=>{a=1;b=4;draw()})
+}],
+['Spell my favorite word.','It’s hidden in TRUST.','Take the last four letters of TRUST. Think corrosion.',()=>sequence(['U','S','T','R'],[3,0,1,2])],
+['Don’t press the red button.','Old habits die hard.','Only the button is forbidden. Try the word red.',()=>{title.textContent='Don’t press the ';word('red');title.append(' button.');btn('PRESS',bad,'big')}],
+['Unlock the safe.','The code is the level number squared.','28 × 28 = 784.',()=>input('784','Code')],
+['Follow the arrows backwards.','Reverse the order AND direction.','Start with the opposite of the last arrow.',()=>{row('↑　←　←　↓　→');sequence(['←','↑','→','↓'],[0,1,2,2,3])}],
+['Who can you trust?','Me, obviously.','Trust yourself. Hold “Myself” until the meter fills.',()=>{btn('The game',bad,'red');hold('Myself',1800);btn('The devil',bad,'gold')}]
+]
+function stats(){
+ $('#miss').textContent='MISTAKES '+fails
+ $('#level').textContent='LEVEL '+String(Math.min(n+1,30)).padStart(2,'0')+' / 30'
+ $('#meter').innerHTML=levels.map((_,i)=>'<b class="'+(i<n?'passed':i===n?'current':'')+'"></b>').join('')
+ $('#note').textContent='HINTS USED  '+hints.length+'  /  30'
+}
+function render(){
+ clearInterval(timer);token++;locked=false;play.replaceChildren();play.style.opacity=1;stats();save()
+ $('#hint').disabled=false;$('#hint').hidden=n===30
+ if(n===30){
+ title.textContent='You outsmarted me!'
+ msg.textContent='I demand a rematch.'
+ row('30 / 30 solved · '+fails+' mistakes · '+hints.length+' hints')
+ btn('Share result',async()=>{
+ let s='😈 I beat Don’t Trust the Game! 30/30 puzzles, '+fails+' mistakes, '+hints.length+' hints. Can you beat that?'+(location.protocol.startsWith('http')?' '+location.href:'')
+ try{if(navigator.share){await navigator.share({text:s});return}await navigator.clipboard.writeText(s);msg.textContent='Result copied!'}catch(e){if(e.name!=='AbortError')prompt('Copy your result',s)}
+ },'gold')
+ btn('Play again',()=>dialog.showModal());return
+ }
+ const [q,m,h,setup]=levels[n];title.textContent=q;msg.textContent=m;setup()
+ $('#hint').onclick=()=>{if(!hints.includes(n))hints.push(n);msg.textContent=h;stats();save()}
+}
+audioIcon();render()
+</script></html>
