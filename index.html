@@ -33,7 +33,13 @@ input{border:3px solid;padding:12px;border-radius:10px;width:150px;text-align:ce
 dialog{max-width:min(90vw,420px);border:4px solid;border-radius:20px;box-shadow:6px 6px;color:inherit;padding:26px;background:#fffdf6}dialog::backdrop{background:#20192e99}dialog p{line-height:1.5;margin:0 0 24px}
 @media(max-width:600px){body{padding:18px 0}main{width:91vw}header{margin-bottom:20px}.brand{letter-spacing:-.8px;max-width:170px;display:block;font-size:22px;line-height:1.03}.tools{gap:8px}.icon{width:39px;height:39px}.strip{padding:13px;font-size:12px;letter-spacing:0;flex-wrap:wrap;gap:10px}#meter{order:3;flex-basis:100%;margin:0}#meter b{height:10px}#stage{padding:28px 12px 16px;min-height:360px}#play{gap:12px}footer{padding:13px 10px;gap:7px}#quip{font-size:14px;gap:6px}#devil{width:58px}footer button{font-size:14px;padding:9px}#note{font-size:11px}#play .tile{width:51px;height:52px}button{padding:12px}#board{box-shadow:4px 6px}h1{letter-spacing:-1px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-[hidden]{display:none!important}</style>
+[hidden]{display:none!important}.grid{display:grid;grid-template-columns:repeat(3,max-content);gap:10px}.cell{width:48px;height:48px;border:3px solid;border-radius:10px;display:grid;place-items:center;font-size:25px}
+#play .grid .tile{height:50px;width:52px}
+#play .row{line-height:1.35}
+#play button{max-width:100%}
+#play .grid button:disabled{color:inherit}
+@media(max-width:420px){#play{gap:10px}#play button:not(.big){font-size:16px}#play .grid button.tile{font-size:23px}}
+</style>
 <main>
 <header><div class="brand"><div>Don’t trust <span>the game!</span></div></div>
 <div class="tools"><button class="icon" id="sound" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves"/></svg></button>
@@ -91,11 +97,11 @@ function win(){
  play.style.opacity='.45';$('#hint').disabled=true
  const id=token;setTimeout(()=>{if(id===token){n++;render()}},550)
 }
-function sequence(items,order){
+function sequence(items,order,finish=win){
  let i=0,progress=row('0 / '+order.length)
  items.forEach((s,j)=>btn(s,b=>{
  if(j!==order[i]){i=0;bad('Back to the beginning.');play.querySelectorAll('button').forEach(e=>e.classList.remove('selected'))}
- else{b.classList.add('selected');fx(0);if(++i===order.length)win()}
+ else{b.classList.add('selected');fx(0);if(++i===order.length)finish()}
  progress.textContent=i+' / '+order.length
  },s.length>1?"":"tile"))
 }
@@ -111,6 +117,97 @@ function hold(txt,ms){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);down()};b.onlostpointercapture=up;b.oncontextmenu=e=>e.preventDefault()
  b.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();down()}};b.onkeyup=up;b.onblur=up
 }
+function keypad(labels,order,clue,finish=win){
+ if(clue)row(clue)
+ sequence(labels.split(' '),Array.from(order,Number),finish)
+}
+function grid(){
+ const g=row();g.classList.add('grid');return g
+}
+function maze(layout,flip=false,finish=win){
+ let p=layout.indexOf('@'),start=p
+ const g=grid(),tiles=[...layout].map(x=>{
+ const t=document.createElement('span');t.className='cell';g.append(t);return t
+ })
+ function draw(){tiles.forEach((t,i)=>{t.textContent=i===p?'●':layout[i]==='*'?'★':'';t.style.background=layout[i]==='#'?'#332a43':i===p?'#b798ff':'#fff'})}
+ draw()
+ const controls=row()
+ ;[-1,-3,1,3].forEach((d,i)=>btn('←↑→↓'[i],()=>{
+ const to=p+(flip?-d:d)
+ if(to<0||to>8||layout[to]==='#'||(Math.abs(d)===1&&Math.floor(to/3)!==Math.floor(p/3))){p=start;bad('Wall! Back to the start.')}
+ else{p=to;fx(0);if(layout[p]==='*')finish()}
+ draw()
+ },'tile',controls))
+}
+function lights(seed,diagonal=false){
+ let a=[...seed].map(Number)
+ const g=grid(),tiles=a.map((v,i)=>btn('',()=>{
+ a=a.map((x,j)=>{
+ const dx=Math.abs(i%3-j%3),dy=Math.abs(Math.floor(i/3)-Math.floor(j/3))
+ return (diagonal?dx===dy&&dx<=1:dx+dy<=1)?1-x:x
+ })
+ draw();fx(0);if(!a.some(Boolean))win()
+ },'tile',g))
+ function draw(){tiles.forEach((b,i)=>{b.textContent=a[i]?'☀':'○';b.style.background=a[i]?'#ffdb59':'#e5def4'})}
+ draw();btn('Reset lights',()=>{a=[...seed].map(Number);draw()})
+}
+function pairs(data){
+ let first=-1,done=0
+ const g=grid()
+ let tiles=data.map((s,i)=>btn('?',b=>{
+ if(i===first||b.disabled)return
+ b.textContent=s;b.classList.add('selected');fx(0)
+ if(first<0){first=i;return}
+ const other=tiles[first]
+ if(data[first]===s){
+ b.disabled=other.disabled=true
+ if((done+=2)===data.length)win()
+ }else{
+ bad('Keep those two in mind.');locked=true
+ const id=token
+ setTimeout(()=>{if(id!==token)return;for(const t of [b,other]){t.textContent='?';t.classList.remove('selected')}locked=false},650)
+ }
+ first=-1
+ },'tile',g))
+}
+function machine(start,target,limit,ops){
+ let x=start,k=0,r=row()
+ function draw(){r.textContent=x+' → '+target+'   ('+(limit-k)+' moves left)'}
+ draw()
+ for(const op of ops.split(' '))btn(op,()=>{
+ const v=Number(op.slice(1));x=op[0]==='×'?x*v:op[0]==='+'?x+v:x-v;k++;fx(0)
+ if(x===target)win()
+ else if(k===limit){bad('Out of moves. Try a new route.');x=start;k=0}
+ draw()
+ },'purple')
+ btn('Reset',()=>{x=start;k=0;draw()})
+}
+function hiddenWord(a,b,c,decoy){
+ title.textContent=a;word(b);title.append(c);btn(decoy,bad,'gold')
+}
+function trace(path,finish=win){
+ const g=grid();let k=0
+ const tiles=Array.from({length:9},(_,i)=>btn(i+1,b=>{
+ if(i+1!==Number(path[k])){k=0;bad('Start the path again.');tiles.forEach(t=>t.classList.remove('selected'));return}
+ b.classList.add('selected');fx(0);if(++k===path.length)finish()
+ },'tile',g))
+}
+function finale(){
+ let stage=0
+ const parts=[
+  ['Lock 1 · Trace a plus from top to bottom, then left to right','Start at the top. Tap 2, 5, 8, then 4, 5, 6.',done=>trace('258456',done)],
+  ['Lock 2 · Escape with reversed arrows','The path goes down, right twice, then up. Tap ↑ ← ← ↓.',done=>maze('@#*...###',true,done)],
+  ['Lock 3 · What’s the name of this game?','Pick the words in the same order as the logo.',done=>keypad('Trust the Game! Don’t','3012',null,done)]
+ ]
+ function show(){
+  const [q,h,setup]=parts[stage]
+  play.replaceChildren();title.textContent=q;msg.textContent=['Three locks. No chance.','Those arrows seem fine to me.','Say it backwards. Please.'][stage]
+  currentHint=h
+  setup(stage===2?win:()=>{fx(1);stage++;show()})
+ }
+ show()
+}
+
 const levels=[
 ['Press the red button.','Go on. You can trust me.','Just press it. I’m behaving for now.',()=>btn('PRESS',win,'big')],
 ['Press the red button. Again.','It’s a little shy.','Keep chasing it. It gets tired after three escapes.',()=>{
@@ -161,29 +258,101 @@ const levels=[
 ['Don’t press the red button.','Old habits die hard.','Only the button is forbidden. Try the word red.',()=>{title.textContent='Don’t press the ';word('red');title.append(' button.');btn('PRESS',bad,'big')}],
 ['Unlock the safe.','The code is the level number squared.','28 × 28 = 784.',()=>input('784','Code')],
 ['Follow the arrows backwards.','Reverse the order AND direction.','Start with the opposite of the last arrow.',()=>{row('↑　←　←　↓　→');sequence(['←','↑','→','↓'],[0,1,2,2,3])}],
-['Who can you trust?','Me, obviously.','Trust yourself. Hold “Myself” until the meter fills.',()=>{btn('The game',bad,'red');hold('Myself',1800);btn('The devil',bad,'gold')}]
+['Who can you trust?','Me, obviously.','Trust yourself. Hold “Myself” until the meter fills.',()=>{btn('The game',bad,'red');hold('Myself',1800);btn('The devil',bad,'gold')}],
+["Wait… there’s a level 31?", "I never said we were done.", "Continue the game. The other button is bait.",()=>choices(['Keep going','Take the trophy'],0)],
+["Find the key in monkey.", "I checked every cage.", "Look at the last three letters of monkey.",()=>hiddenWord('Find the key in mon','key','.','Banana')],
+["What gets wetter as it dries?", "Surely it’s the rain.", "Think of something you use after a shower.",()=>choices(['Sun','Rain','Towel'],2)],
+["Build a word that opens doors.", "Don’t lose the combination.", "Spell LOCK.",()=>keypad('O K L C','2031')],
+["How many letters in “seven”?", "Seven. Final answer.", "Count the characters, then enter a digit.",()=>input('5','Number')],
+["Pick the longest word.", "Measure with a ruler.", "Count letters, not syllables or size.",()=>choices(['Long','Minuscule','Length'],1)],
+["Remove the lie from believe.", "It’s all true.", "Tap the three letters between be and ve.",()=>hiddenWord('Remove the lie from be','lie','ve.','Erase')],
+["Which came first in the dictionary?", "Read from right to left.", "Put ant, ape and apple in alphabetical order.",()=>keypad('ape apple ant','201')],
+["Spell POTS backwards.", "No stopping now.", "Read from right to left.",()=>input('stop','Word')],
+["Rebuild the title.", "I forgot what we called this.", "Don’t Trust the Game!",()=>keypad('Don’t the Trust Game!','0213')],
+["Guide the dot to the star.", "Walls reset your position.", "Right twice, then down twice.",()=>maze('@..##.##*')],
+["Make the row read 1, 2, 3.", "The labels won’t help.", "Press the numbers in ascending order.",()=>keypad('2 3 1','201')],
+["Draw a falling diagonal.", "Gravity goes sideways.", "Top left, center, bottom right.",()=>trace('159')],
+["Turn all lights off.", "Each tap flips a cross, including its center.", "From reset, tap the top left and center.",()=>lights('100011010')],
+["Shrink the crowd.", "Largest group first.", "Three dots, then two, then one.",()=>keypad('• •• •••','210')],
+["Follow the compass clockwise from north.", "Start on the left.", "North, east, south, west.",()=>keypad('E N S W','1023')],
+["Escape the corner.", "Try going up.", "Down twice and left twice.",()=>maze('##@##.*..')],
+["Draw a snake through every square.", "No diagonal shortcuts.", "Start at 1. Zigzag across each row.",()=>trace('123654789')],
+["Match all three pairs.", "The cards stay where they are.", "The top left matches bottom middle. Top middle matches bottom right.",()=>pairs(['☀','★','◆','◆','☀','★'])],
+["The arrows lie again.", "Every move is reversed.", "To move left, down twice and left, press right, up, up, right.",()=>maze('#.@#..*.#',true)],
+["Get from 2 to 18.", "Addition is faster.", "Multiply by three twice.",()=>machine(2,18,2,'×3 +5')],
+["What comes after 1, 1, 2, 3, 5, 8, 13?", "I vote for fourteen.", "Add the last two numbers.",()=>input('21','Next number')],
+["Which number has no corners?", "Look at the value.", "Pick the roundest digit.",()=>choices(['4','0','7'],1)],
+["Two cats catch two mice in two minutes. How many mice can six cats catch in four minutes at that rate?", "These cats never take breaks.", "Each cat catches one mouse every two minutes.",()=>input('12','Mice')],
+["Land exactly on 17.", "Mind the order.", "Start at 3. Add 2, triple it, add 2.",()=>machine(3,17,3,'×3 +2')],
+["How many times does 2 appear from 1 to 22 inclusive?", "Double trouble.", "Count 2, 12, 20, 21 and both digits of 22.",()=>input('6','Count')],
+["Sort by value, lowest first.", "Fractions scare me.", "Convert to 0.1, 0.25, 0.5 and 0.75.",()=>keypad('¼ ½ 0.1 ¾','2013')],
+["A clock strikes six times in 5 seconds. How long for ten strikes at the same pace?", "Count the gaps.", "Ten strikes have nine gaps.",()=>input('9','Seconds')],
+["Make 25 without a five key.", "Go big, then back up.", "Triple 3 twice, subtract 2.",()=>machine(3,25,3,'×3 −2')],
+["Add the digits of this level. Keep adding until one digit remains.", "I lost track at 59.", "6 + 0 = 6.",()=>input('6','Digit')],
+["Find the exit.", "Doors are overrated.", "Tap the word exit in the question.",()=>hiddenWord('Find the ','exit','.','Door')],
+["How many letters are in the English alphabet’s second half?", "Surely the second half is shorter.", "There are 26 letters. Divide by two.",()=>input('13','Count')],
+["Reverse the order, keep the colors.", "Read it normally.", "Gold, blue, red, green.",()=>keypad('Blue Green Gold Red','2031','Green · Red · Blue · Gold')],
+["Black out the left edge and its neighbors.", "A tap flips a cross. Turn every light off.", "From reset, tap both left corners.",()=>lights('110000110')],
+["Yesterday was two days before Friday. What day is today?", "Friday sounds nice.", "Yesterday was Wednesday.",()=>choices(['Tuesday','Thursday','Friday'],1)],
+["Draw an X without lifting a finger.", "Two diagonals meet in the middle.", "Trace 1–5–9 then 3–5–7.",()=>trace('159357')],
+["What is half of 200, doubled, then halved?", "Do it again for luck.", "The last two steps cancel.",()=>input('100','Answer')],
+["Build a tiny life cycle.", "Start with the wings.", "Egg, larva, pupa, moth.",()=>keypad('Larva Moth Pupa Egg','3021')],
+["Use the opposite of each arrow.", "Keep the order, flip each direction.", "Left, up, down, right.",()=>keypad('← ↑ → ↓','0132','→　↓　↑　←')],
+["Defuse the panic button.", "Release it as fast as you can.", "Hold steady for three seconds.",()=>hold('Don’t panic',3000)],
+["Which came first? Start with the earliest time.", "Midnight is tricky.", "12 AM is midnight. Noon comes after 9 AM.",()=>keypad('12am 6pm 12pm 9am','0321')],
+["How many corners does a cube have?", "Six faces. That should help.", "Four on the top, four underneath.",()=>input('8','Corners')],
+["Turn off the diagonal lights.", "Each tap flips itself and its immediate diagonal neighbors.", "Tap top left, then center.",()=>lights('001000101',true)],
+["Start at winter. Go forward one season at a time.", "Think of four seasons.", "Winter, spring, summer, autumn.",()=>keypad('Spring Summer Winter Autumn','2013')],
+["A dozen eggs. All but eleven break. How many remain intact?", "Breakfast is ruined.", "All but eleven means eleven survived.",()=>input('11','Eggs')],
+["Find the path to the star.", "The arrows are honest this time.", "Left twice, down twice, right twice.",()=>maze('..@.##..*')],
+["Pair the night sky.", "Stars like company.", "Match opposite corners, then the middle column.",()=>pairs(['☾','★','☁','☁','★','☾'])],
+["Read this binary number in decimal.", "Every other bit is hiding.", "Add 32, 8 and 2.",()=>{row('101010');input('42','Decimal')}],
+["Follow the rainbow from red to violet.", "Ignore indigo this time.", "Red, orange, yellow, green, blue, violet.",()=>keypad('Green Violet Yellow Red Blue Orange','352041')],
+["Reach one less than the level number.", "I’d go for 80.", "Triple 9 twice and subtract 2.",()=>machine(9,79,3,'×3 −2')],
+["You pass the runner in third place. What position are you in?", "You’re winning!", "You take the runner’s old position.",()=>input('3','Position')],
+["Walk the outer ring clockwise from 1.", "Avoid the center.", "Top row, right edge, bottom row, left edge.",()=>trace('12369874')],
+["One of these words is spelled incorrectly. Which one?", "Check the dictionary.", "Look for the literal word incorrectly.",()=>choices(['Correctly','Wrong','Incorrectly'],2)],
+["Make 26 in four moves.", "Doubling is fun.", "Start at 2. Add 3, double, add 3, double.",()=>machine(2,26,4,'×2 +3')],
+["How many squares in a 2 × 2 grid?", "Only count the small ones.", "Four small squares and one large square.",()=>{row('⊞').style.fontSize='70px';input('5','Squares')}],
+["Switch off the opposite corners.", "Each tap flips a cross. Clear the board.", "Tap top left and bottom right.",()=>lights('110101011')],
+["Which level comes next, in base eight?", "Just type 88.", "88 is 64 + 24. Use digits 1, 3, 0.",()=>input('130','Base eight')],
+["Rewind the six symbols.", "Every symbol matters.", "Read the row from right to left.",()=>keypad('● ▲ ◆ ■','203101','▲ ● ▲ ■ ● ◆')],
+["Hold on to the last letter of TRUST.", "Don’t let it go.", "Hold T for two seconds.",()=>{btn('R',bad);hold('T',2000);btn('S',bad)}],
+["What number am I? My square is 81 and I’m positive.", "Negative thinking won’t help.", "The positive square root of 81.",()=>input('9','Number')],
+["Arrange the four planets by distance from the Sun.", "Start far away. Or don’t.", "Mercury, Venus, Earth, Mars.",()=>keypad('Venus Mars Earth Mercury','3021')],
+["Trace a Z, starting at the top left.", "Visit each square the pen crosses.", "1, 2, 3, 5, 7, 8, 9.",()=>trace('1235789')],
+["Clear my final diagonal trap.", "Tap a light to flip it and its diagonal neighbors.", "Try opposite corners on the lit diagonal.",()=>lights('100000001',true)],
+["How many hours are in two half days?", "I take long naps.", "Two halves make a whole day.",()=>input('24','Hours')],
+["Get from 1 to 19 in four moves.", "Choose the order carefully.", "Triple twice, then add five twice.",()=>machine(1,19,4,'×3 +5')],
+["Match my last three lies.", "Trust your memory.", "Pair the top corners, then the middle column, then the bottom corners.",()=>pairs(['!','?','!','×','?','×'])],
+["How many digits does the final level number have?", "We end at 99. Probably.", "The last level is 100.",()=>input('3','Digits')],
+["Reach the star. Every arrow is reversed.", "I moved the walls again.", "Travel left twice, up twice, right twice. Reverse the controls.",()=>maze('..*.##..@',true)],
+["Press the hundredth button.", "I only brought one.", "Press the word hundredth in the title.",()=>hiddenWord('Press the ','hundredth',' button.','99')],
+["The final vault", "Three locks.", "Each lock has its own clue.",()=>finale()]
 ]
+let currentHint
+const total=levels.length
 function stats(){
  $('#miss').textContent='MISTAKES '+fails
- $('#level').textContent='LEVEL '+String(Math.min(n+1,30)).padStart(2,'0')+' / 30'
- $('#meter').innerHTML=levels.map((_,i)=>'<b class="'+(i<n?'passed':i===n?'current':'')+'"></b>').join('')
- $('#note').textContent='HINTS USED  '+hints.length+'  /  30'
+ $('#level').textContent='LEVEL '+String(Math.min(n+1,total)).padStart(2,'0')+' / '+total
+ $('#meter').innerHTML=Array.from({length:10},(_,j)=>j+Math.min(90,Math.floor(n/10)*10)).map(i=>'<b class="'+(i<n?'passed':i===n?'current':'')+'"></b>').join('')
+ $('#note').textContent='ROUND '+Math.min(10,1+Math.floor(n/10))+' / 10  ·  HINTS USED  '+hints.length+'  /  '+total
 }
 function render(){
  clearInterval(timer);token++;locked=false;play.replaceChildren();play.style.opacity=1;stats();save()
- $('#hint').disabled=false;$('#hint').hidden=n===30
- if(n===30){
+ $('#hint').disabled=false;$('#hint').hidden=n===total
+ if(n===total){
  title.textContent='You outsmarted me!'
  msg.textContent='I demand a rematch.'
- row('30 / 30 solved · '+fails+' mistakes · '+hints.length+' hints')
+ row('100 / 100 solved · '+fails+' mistakes · '+hints.length+' hints')
  btn('Share result',async()=>{
- let s='😈 I beat Don’t Trust the Game! 30/30 puzzles, '+fails+' mistakes, '+hints.length+' hints. Can you beat that?'+(location.protocol.startsWith('http')?' '+location.href:'')
+ let s='😈 I beat Don’t Trust the Game! 100/100 puzzles, '+fails+' mistakes, '+hints.length+' hints. Can you beat that?'+(location.protocol.startsWith('http')?' '+location.href:'')
  try{if(navigator.share){await navigator.share({text:s});return}await navigator.clipboard.writeText(s);msg.textContent='Result copied!'}catch(e){if(e.name!=='AbortError')prompt('Copy your result',s)}
  },'gold')
  btn('Play again',()=>dialog.showModal());return
  }
- const [q,m,h,setup]=levels[n];title.textContent=q;msg.textContent=m;setup()
- $('#hint').onclick=()=>{if(!hints.includes(n))hints.push(n);msg.textContent=h;stats();save()}
+ const [q,m,h,setup]=levels[n];title.textContent=q;msg.textContent=m;currentHint=h;setup()
+ $('#hint').onclick=()=>{if(!hints.includes(n))hints.push(n);msg.textContent=currentHint;stats();save()}
 }
 audioIcon();render()
 </script></html>
