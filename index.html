@@ -39,10 +39,11 @@ dialog{max-width:min(90vw,420px);border:4px solid;border-radius:20px;box-shadow:
 #play button{max-width:100%}
 #play .grid button:disabled{color:inherit}
 @media(max-width:420px){#play{gap:10px}#play button:not(.big){font-size:16px}#play .grid button.tile{font-size:23px}}
+@media(max-width:385px){.brand{font-size:18px}.tools{gap:5px}.icon{width:35px;height:36px}}
 </style>
 <main>
 <header><div class="brand"><div>Don’t trust <span>the game!</span></div></div>
-<div class="tools"><button class="icon" id="sound" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves"/></svg></button>
+<div class="tools"><button class="icon" id="music" aria-label="Mute music"><svg viewBox="0 0 24 24"><path d="M8 17V6l12-3v12M8 10l12-3"/><g fill="currentColor" stroke="none"><ellipse cx="5.5" cy="18" rx="3.6" ry="3"/><ellipse cx="17.5" cy="15.5" rx="3.6" ry="3"/></g><path id="slash" d="M3 3l18 18"/></svg></button><button class="icon" id="sound" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves"/></svg></button>
 <button class="icon" id="restart" title="Restart game" aria-label="Restart game"><svg viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6"/></svg></button></div></header>
 <div id="board">
 <div class="strip"><span id="level"></span><div id="meter"></div><span id="miss"></span></div>
@@ -60,6 +61,64 @@ const $=s=>document.querySelector(s),play=$('#play'),title=$('h1'),msg=$('#msg')
 let n=0,fails=0,hints=[],mute=false,ctx,timer,locked=false,token=0
 try{[n,fails,hints,mute]=JSON.parse(localStorage.trick30)}catch{}
 function save(){try{localStorage.trick30=JSON.stringify([n,fails,hints,mute])}catch{}}
+// Music-box arrangement of the theme from Mozart K.265 (Breitkopf & Härtel, 1878).
+let musicOff=mute,loop,volume
+try{musicOff=JSON.parse(localStorage.trickMusicOff??JSON.stringify(mute))}catch{}
+function makeLoop(){
+ const rate=ctx.sampleRate,beat=Math.round(rate*.355)
+ const tune='CCGGAAG-FFEEDDC-GGFFEED-GGFFEED-CCGGAAG-FFEEDDC-'
+ const buffer=ctx.createBuffer(1,beat*tune.length*2,rate),samples=buffer.getChannelData(0)
+ function pluck(at,midi,duration,level){
+  const w=2*Math.PI*440*2**((midi-69)/12)/rate
+  for(let j=0;j<duration*beat;j++){
+   const phase=w*j,t=j/(duration*beat)
+   const wave=Math.sin(phase)+.32*Math.sin(phase*2)*Math.exp(-6*t)+.12*Math.sin(phase*3)
+   samples[(at*beat+j)%samples.length]+=level*wave*Math.min(1,j/(rate*.008))*(1-t)**3
+  }
+ }
+ for(let pass=0;pass<2;pass++){
+  const notes={C:72,D:74,E:76-pass,F:77,G:79,A:81-pass}
+  for(let i=0;i<tune.length;i++){
+   const at=i+pass*tune.length,note=notes[tune[i]]
+   if(!note)continue
+   pluck(at,note,tune[i+1]==='-'?2.4:1.45,.076)
+   if(i%2===0)pluck(at,note-24,1.8,.058)
+   if(pass&&i%2===0)pluck(at+1,note-12,.9,.032)
+  }
+ }
+ return buffer
+}
+function musicIcon(){
+ const b=$('#music')
+ b.title=b.ariaLabel=musicOff?'Enable music':'Mute music'
+ b.setAttribute('aria-pressed',String(!musicOff))
+ $('#slash').style.display=musicOff?'':'none'
+}
+function syncMusic(){
+ if(document.hidden||musicOff){
+  if(volume)volume.gain.setTargetAtTime(0,ctx.currentTime,.012)
+  if(document.hidden&&ctx)ctx.suspend().catch(()=>{})
+  return
+ }
+ try{
+  ctx??=new AudioContext()
+  if(ctx.state!=='running')ctx.resume().catch(()=>{})
+  if(!loop){
+   volume=ctx.createGain();volume.gain.value=0;volume.connect(ctx.destination)
+   loop=ctx.createBufferSource();loop.buffer=makeLoop();loop.loop=true;loop.connect(volume);loop.start()
+  }
+  volume.gain.setTargetAtTime(1,ctx.currentTime,.04)
+ }catch{}
+}
+$('#music').onclick=()=>{
+ musicOff=!musicOff
+ try{localStorage.trickMusicOff=JSON.stringify(musicOff)}catch{}
+ musicIcon();syncMusic()
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#music')&&(!loop||ctx.state!=='running'))syncMusic()},true)
+document.addEventListener('visibilitychange',()=>{if(loop)syncMusic()})
+musicIcon()
+
 function fx(type){
  if(mute)return
  try{
@@ -73,7 +132,7 @@ function fx(type){
 }
 function audioIcon(){
  $('#waves').setAttribute('d',mute?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8M19 5q7 7 0 14')
- $('#sound').ariaLabel=mute?'Enable sound':'Mute sound'
+ $('#sound').title=$('#sound').ariaLabel=mute?'Enable effects':'Mute effects'
 }
 $('#sound').onclick=()=>{mute=!mute;audioIcon();save();fx(0)}
 $('#restart').onclick=()=>dialog.showModal()
